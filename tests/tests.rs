@@ -83,3 +83,11 @@ fn create_prefix_lv4_2() {
 
     assert_eq!("https://magiclen.org:8100/url-prefix", prefix);
 }
+
+#[test]
+fn get_default_from_str() {
+    assert_eq!(Some(Protocol::HTTP), Protocol::get_default_from_str("HTTP"));
+    assert_eq!(Some(Protocol::HTTPS), Protocol::get_default_from_str("https"));
+    assert_eq!(Some(Protocol::WSS), Protocol::get_default_from_str("Wss"));
+    assert_eq!(None, Protocol::get_default_from_str("gopher"));
+}

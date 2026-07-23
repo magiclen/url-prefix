@@ -1,9 +1,9 @@
 [package]
 name = "url-prefix"
-version = "2.0.4"
+version = "2.0.5"
 authors = ["Magic Len <len@magiclen.org>"]
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.79"
 repository = "https://github.com/magiclen/url-prefix"
 homepage = "https://magiclen.org/url-prefix"
 keywords = ["url", "prefix", "http", "https", "ftp"]
@@ -13,5 +13,4 @@ license = "MIT"
 include = ["src/**/*", "Cargo.toml", "README.md", "LICENSE"]
 
 [dependencies]
-str-utils = "0.3"
 slash-formatter = "3"

@@ -9,11 +9,13 @@ Sometimes our web applications are run on different protocols(HTTP/HTTPS) and do
 
 ```rust,ignore
 let mut url_prefix = String::new();
+
 if is_https {
     url_prefix.push_str("https://");
 } else {
     url_prefix.push_str("http://");
 }
+
 url_prefix.push_str(domain);
 
 if is_https && port != 443 || !is_https && port != 80 {
@@ -39,19 +41,16 @@ assert_eq!("https://magiclen.org:8100/url-prefix", prefix);
 
 #![no_std]
 
-#[macro_use]
 extern crate alloc;
 
 use alloc::string::String;
 use core::fmt::Write;
 
-use str_utils::ToLowercase;
-
 macro_rules! impl_protocol {
     ( $($protocol:ident, $name:expr, $port:expr); * $(;)* ) => {
         /// A set of protocols for URLs.
         #[allow(clippy::upper_case_acronyms)]
-        #[derive(Debug, Clone)]
+        #[derive(Debug, Clone, PartialEq, Eq, Hash)]
         pub enum Protocol {
             $(
                 $protocol,
@@ -61,17 +60,20 @@ macro_rules! impl_protocol {
         }
 
         impl Protocol{
+            /// Get a predefined protocol from a name (case-insensitive).
             pub fn get_default_from_str<S: AsRef<str>>(s: S) -> Option<Self>{
-                let lowered_case = s.as_ref().to_lowercase_cow();
+                let s = s.as_ref();
 
-                match lowered_case.as_ref() {
-                    $(
-                        $name => Some(Protocol::$protocol),
-                    )+
-                    _ => None
-                }
+                $(
+                    if s.eq_ignore_ascii_case($name) {
+                        return Some(Protocol::$protocol);
+                    }
+                )+
+
+                None
             }
 
+            /// Get the default port of this protocol.
             pub fn get_default_port(&self) -> u16 {
                 match self {
                     $(
@@ -81,12 +83,13 @@ macro_rules! impl_protocol {
                 }
             }
 
+            /// Get the name of this protocol.
             pub fn get_name(&self) -> &str {
                 match self {
                     $(
                         Protocol::$protocol => $name,
                     )+
-                    Protocol::Custom(name, _) => &name
+                    Protocol::Custom(name, _) => name
                 }
             }
         }
@@ -102,27 +105,37 @@ impl_protocol! {
 }
 
 /// Create a URL prefix string.
-pub fn create_prefix<S: AsRef<str>, P: AsRef<str>>(
+/// If `port` is equal to the default port of the protocol, it will be omitted.
+pub fn create_prefix(
     protocol: Protocol,
-    domain: S,
+    domain: impl AsRef<str>,
     port: Option<u16>,
-    path: Option<P>,
+    path: Option<impl AsRef<str>>,
 ) -> String {
     let protocol_name = protocol.get_name();
+    let domain = domain.as_ref();
 
-    let mut prefix = format!("{}://{}", protocol_name, domain.as_ref());
+    // reserve 3 bytes for "://", 6 bytes for the longest port part ":65535", and 1 byte for the slash before the path
+    let mut prefix = String::with_capacity(
+        protocol_name.len()
+            + 3
+            + domain.len()
+            + 6
+            + path.as_ref().map_or(0, |p| p.as_ref().len() + 1),
+    );
+
+    prefix.push_str(protocol_name);
+    prefix.push_str("://");
+    prefix.push_str(domain);
 
     if let Some(port) = port {
-        let protocol_port = protocol.get_default_port();
-        if port != protocol_port {
-            prefix.write_fmt(format_args!(":{}", port)).unwrap();
+        if port != protocol.get_default_port() {
+            write!(prefix, ":{port}").unwrap();
         }
     }
 
     if let Some(path) = path {
-        let path = path.as_ref();
-
-        slash_formatter::concat_with_slash_in_place(&mut prefix, path);
+        slash_formatter::concat_with_slash_in_place(&mut prefix, path.as_ref());
     }
 
     prefix

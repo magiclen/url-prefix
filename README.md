@@ -11,11 +11,13 @@ Sometimes our web applications are run on different protocols(HTTP/HTTPS) and do
 
 ```rust
 let mut url_prefix = String::new();
+
 if is_https {
     url_prefix.push_str("https://");
 } else {
     url_prefix.push_str("http://");
 }
+
 url_prefix.push_str(domain);
 
 if is_https && port != 443 || !is_https && port != 80 {
@@ -27,7 +29,7 @@ if is_https && port != 443 || !is_https && port != 80 {
 Instead, we can easily use this crate to create URL prefix strings. For examples,
 
 ```rust
-let prefix = url_prefix::create_prefix(url_prefix::Protocol::HTTPS, "magiclen.org", None, None);
+let prefix = url_prefix::create_prefix(url_prefix::Protocol::HTTPS, "magiclen.org", None, None::<String>);
 
 assert_eq!("https://magiclen.org", prefix);
 ```
