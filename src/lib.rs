@@ -45,7 +45,7 @@ extern crate alloc;
 use alloc::string::String;
 use core::fmt::Write;
 
-use cow_utils::CowUtils;
+use str_utils::ToLowercase;
 
 macro_rules! impl_protocol {
     ( $($protocol:ident, $name:expr, $port:expr); * $(;)* ) => {
@@ -62,7 +62,7 @@ macro_rules! impl_protocol {
 
         impl Protocol{
             pub fn get_default_from_str<S: AsRef<str>>(s: S) -> Option<Self>{
-                let lowered_case = s.as_ref().cow_to_lowercase();
+                let lowered_case = s.as_ref().to_lowercase_cow();
 
                 match lowered_case.as_ref() {
                     $(
